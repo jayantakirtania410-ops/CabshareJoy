@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Ride Service</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #0b0f19; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
+        .golden-btn { background: linear-gradient(45deg, #fbbf24, #d97706); color: black; font-weight: bold; }
+        .glass { background: rgba(31, 41, 55, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(251, 191, 36, 0.3); }
+        .hidden { display: none; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #fbbf24; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="p-4 flex justify-between items-center border-b border-amber-900/30 bg-slate-900">
+    <h1 class="text-xl font-bold text-amber-500">RIDE-X</h1>
+    <button onclick="showSection('admin-login')" class="text-xs text-slate-500">Admin</button>
+</div>
+
+<div id="main-content" class="p-4 max-w-md mx-auto">
+
+    <div id="home-section" class="space-y-6 text-center py-10">
+        <h2 class="text-2xl font-bold">আপনি কে?</h2>
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="showSection('customer-auth')" class="p-6 glass rounded-2xl text-xl font-bold hover:border-amber-500 transition">
+                <i class="fa-solid fa-user-tie mb-2 text-amber-500"></i><br>আমি কাস্টমার
+            </button>
+            <button onclick="showSection('driver-auth')" class="p-6 glass rounded-2xl text-xl font-bold hover:border-amber-500 transition">
+                <i class="fa-solid fa-car-side mb-2 text-amber-500"></i><br>আমি ড্রাইভার
+            </button>
+        </div>
+    </div>
+
+    <div id="customer-auth" class="hidden glass p-6 rounded-2xl">
+        <h2 class="text-xl font-bold mb-4">কাস্টমার সাইন-আপ</h2>
+        <input type="text" id="c-name" placeholder="আপনার নাম" class="w-full p-3 mb-3 bg-slate-800 rounded">
+        <input type="tel" id="c-phone" placeholder="ফোন নম্বর" class="w-full p-3 mb-4 bg-slate-800 rounded">
+        <button onclick="loginCustomer()" class="w-full p-3 golden-btn rounded">প্রবেশ করুন</button>
+    </div>
+
+    <div id="customer-dashboard" class="hidden">
+        <div class="mb-4 p-4 bg-amber-500/10 border border-amber-500 rounded text-sm text-center">
+            রেট: বাইক ৮/- | টোটো ১০/- | অটো ১৫/- | কার ২০/- | অ্যাম্বুলেন্স ২৫/-
+        </div>
+        <input type="text" id="pickup-addr" placeholder="কোথায় যাবেন? (অ্যাড্রেস)" class="w-full p-3 mb-4 bg-slate-800 rounded border border-amber-500/50">
+        
+        <div class="grid grid-cols-1 gap-3">
+            <button onclick="bookRide('Bike')" class="p-4 glass rounded-xl flex justify-between items-center"><span>🚲 বাইক</span><span>৮/- কিমি</span></button>
+            <button onclick="bookRide('Toto')" class="p-4 glass rounded-xl flex justify-between items-center"><span>🛺 টোটো</span><span>১০/- কিমি</span></button>
+            <button onclick="bookRide('Auto')" class="p-4 glass rounded-xl flex justify-between items-center"><span>🛺 অটো</span><span>১৫/- কিমি</span></button>
+            <button onclick="bookRide('Car')" class="p-4 glass rounded-xl flex justify-between items-center"><span>🚗 কার</span><span>২০/- কিমি</span></button>
+            <button onclick="bookRide('Ambulance')" class="p-4 glass rounded-xl flex justify-between items-center border-red-500 text-red-500"><span>🚑 অ্যাম্বুলেন্স</span><span>২৫/- কিমি</span></button>
+        </div>
+    </div>
+
+    <div id="searching-section" class="hidden text-center py-20">
+        <div class="loader mb-6"></div>
+        <h2 class="text-xl font-bold">ড্রাইভার খোঁজা হচ্ছে...</h2>
+        <button onclick="location.reload()" class="mt-10 text-red-500 underline">বাতিল করুন</button>
+    </div>
+
+    <div id="driver-auth" class="hidden glass p-6 rounded-2xl">
+        <h2 class="text-xl font-bold mb-4 text-amber-500">ড্রাইভার প্যানেল</h2>
+        <input type="tel" id="d-phone" placeholder="আপনার ফোন নম্বর" class="w-full p-3 mb-4 bg-slate-800 rounded">
+        <button onclick="loginDriver()" class="w-full p-3 golden-btn rounded">লগইন / রেজিস্টার</button>
+        <p class="mt-4 text-xs opacity-60 text-center">আইডি অ্যাক্টিভেট করতে Mybusinessshop12345@okaxis-এ ৫০ টাকা পাঠান।</p>
+    </div>
+
+    <div id="driver-dashboard" class="hidden">
+        <div id="driver-status" class="p-4 mb-4 rounded text-center font-bold"></div>
+        <div id="incoming-rides" class="space-y-4">
+            <p class="text-center opacity-50">নতুন ভাড়ার জন্য অপেক্ষা করুন...</p>
+        </div>
+    </div>
+
+    <div id="admin-login" class="hidden glass p-6 rounded-2xl">
+        <h2 class="text-xl font-bold mb-4">অ্যাডমিন লগইন</h2>
+        <input type="email" id="admin-email" placeholder="ইমেল" class="w-full p-3 mb-3 bg-slate-800 rounded">
+        <input type="password" id="admin-pass" placeholder="পাসওয়ার্ড" class="w-full p-3 mb-4 bg-slate-800 rounded">
+        <button onclick="loginAdmin()" class="w-full p-3 bg-blue-600 rounded font-bold">লগইন</button>
+    </div>
+
+    <div id="admin-dashboard" class="hidden">
+        <h2 class="text-xl font-bold mb-4 text-blue-400">মাস্টার কন্ট্রোল</h2>
+        <div id="driver-list" class="space-y-3">
+            </div>
+    </div>
+
+</div>
+
+<div class="fixed bottom-4 right-4 space-y-2">
+    <a href="https://wa.me/your-link" class="block p-3 bg-green-600 rounded-full shadow-lg"><i class="fa-brands fa-whatsapp"></i></a>
+</div>
+
+<script>
+// ১. ফায়ারবেস কনফিগারেশন (আপনার নিজেরটা এখানে বসাবেন)
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    databaseURL: "YOUR_DATABASE_URL",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ২. সেকশন সুইচিং ফাংশন
+function showSection(id) {
+    document.querySelectorAll('#main-content > div').forEach(div => div.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+}
+
+// ৩. কাস্টমার লজিক
+function loginCustomer() {
+    const name = document.getElementById('c-name').value;
+    const phone = document.getElementById('c-phone').value;
+    if(!name || !phone) return alert("সব তথ্য দিন");
+    localStorage.setItem('user', JSON.stringify({name, phone, type: 'customer'}));
+    showSection('customer-dashboard');
+}
+
+function bookRide(category) {
+    const user = JSON.parse(localStorage.getItem('user'));
+    const addr = document.getElementById('pickup-addr').value;
+    if(!addr) return alert("ঠিকানা লিখুন");
+    
+    const rideId = Date.now();
+    db.ref('rides/' + rideId).set({
+        customerName: user.name,
+        customerPhone: user.phone,
+        address: addr,
+        category: category,
+        status: 'searching'
+    });
+    showSection('searching-section');
+}
+
+// ৪. ড্রাইভার লজিক (৭ দিনের অটো-লক সহ)
+function loginDriver() {
+    const phone = document.getElementById('d-phone').value;
+    if(!phone) return;
+    
+    db.ref('drivers/' + phone).once('value', snapshot => {
+        let driver = snapshot.val();
+        if(!driver) {
+            // নতুন ড্রাইভার রেজিস্ট্রেশন
+            driver = { phone, status: 'inactive', expiry: 0 };
+            db.ref('drivers/' + phone).set(driver);
+        }
+        localStorage.setItem('user', JSON.stringify({phone, type: 'driver'}));
+        checkDriverStatus(driver);
+    });
+}
+
+function checkDriverStatus(driver) {
+    const now = Date.now();
+    const statusDiv = document.getElementById('driver-status');
+    showSection('driver-dashboard');
+
+    if(driver.status === 'active' && driver.expiry > now) {
+        statusDiv.innerText = "আইডি সচল (Active)";
+        statusDiv.className = "p-4 mb-4 rounded bg-green-600 text-white";
+        listenForRides(driver.phone);
+    } else {
+        statusDiv.innerText = "আইডি অচল (Inactive/Expired)";
+        statusDiv.className = "p-4 mb-4 rounded bg-red-600 text-white";
+        // অটো-লক লজিক: মেয়াদ শেষ হলে ডেটাবেসেও ইনঅ্যাক্টিভ করে দাও
+        db.ref('drivers/' + driver.phone).update({ status: 'inactive' });
+    }
+}
+
+function listenForRides(driverPhone) {
+    db.ref('rides').on('value', snapshot => {
+        const rides = snapshot.val();
+        const container = document.getElementById('incoming-rides');
+        container.innerHTML = "";
+        for(let id in rides) {
+            if(rides[id].status === 'searching') {
+                container.innerHTML += `
+                    <div class="glass p-4 rounded-xl border-l-4 border-amber-500">
+                        <p><b>কাস্টমার:</b> ${rides[id].customerName}</p>
+                        <p><b>ঠিকানা:</b> ${rides[id].address}</p>
+                        <p><b>গাড়ি:</b> ${rides[id].category}</p>
+                        <button onclick="acceptRide('${id}')" class="mt-2 w-full p-2 golden-btn rounded">Accept Ride</button>
+                    </div>`;
+                // রিংটোন বাজানোর কোড এখানে হবে
+            }
+        }
+    });
+}
+
+// ৫. অ্যাডমিন লজিক (jayantakirtania410@gmail.com)
+function loginAdmin() {
+    const email = document.getElementById('admin-email').value;
+    const pass = document.getElementById('admin-pass').value;
+    if(email === 'jayantakirtania410@gmail.com' && pass === '787648255') {
+        showSection('admin-dashboard');
+        loadDrivers();
+    } else {
+        alert("ভুল তথ্য");
+    }
+}
+
+function loadDrivers() {
+    db.ref('drivers').on('value', snapshot => {
+        const drivers = snapshot.val();
+        const list = document.getElementById('driver-list');
+        list.innerHTML = "";
+        for(let phone in drivers) {
+            list.innerHTML += `
+                <div class="glass p-3 rounded flex justify-between items-center">
+                    <span>${phone} (${drivers[phone].status})</span>
+                    <button onclick="activateDriver('${phone}')" class="bg-green-600 px-3 py-1 rounded text-xs">7 Days Active</button>
+                </div>`;
+        }
+    });
+}
+
+function activateDriver(phone) {
+    const expiry = Date.now() + (7 * 24 * 60 * 60 * 1000); // ৭ দিন
+    db.ref('drivers/' + phone).update({
+        status: 'active',
+        expiry: expiry
+    });
+    alert(phone + " এক্টিভেট হয়েছে!");
+}
+
+</script>
+</body>
+</html>
